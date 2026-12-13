@@ -1,0 +1,21 @@
+{
+  "context": {
+    "geometry": "A",
+    "freeze_sha256": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735",
+    "files": {
+      "random/provenance.json": "8ac1954f12e7d90dcd2983d200e5d11d8dbe8917b2ecc35a40a8f0c02ff5e9c3",
+      "sparse_2/provenance.json": "df454d6b428555c5ec973e09f17bac1eca1eccf387f9aab79fe9520cde6dc4c2",
+      "sparse_5/provenance.json": "da2c85b601fe3dc4343f8ed626c5046b54abb17a57d01c79f7e8b6ea305ea631",
+      "sparse_10/provenance.json": "6cf933f0e9c50902fdfd1814547de63064b82b24d63eb96944546f10f89d45ff",
+      "region_1/provenance.json": "3b34b062362bb131b5a02b40e86b9b43829c68a9934104143ca7934cb2424f4e",
+      "region_2/provenance.json": "4ce5fea714a282af823f792164a7a7acedbc571a7a3dbbfee934044a7c533053",
+      "region_3/provenance.json": "e2c5c9e71cf013a5806b13fa955650901c00601a03f13d9b8aa478be5c3f456d",
+      "all_metrics.csv": "ef9d6da22a59e47f2323d88cb9a6f3362a63b029de6be7e6082bf16e814485c1",
+      "random_qa.csv": "73bc6ccd3452e193e3b5d7a3178595417014041ef4681f6a2feb33f290807d55"
+    }
+  },
+  "hash_policy": "sha256-lf-v1",
+  "files": {
+    "protocols.json": "5357f9085bed0d6b675b4c51cc94aba020a74fd09f7b1b435ff946c9971da2bc"
+  }
+}

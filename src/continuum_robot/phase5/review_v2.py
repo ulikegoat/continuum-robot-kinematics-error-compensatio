@@ -6,7 +6,7 @@ The previous Phase 6 pipeline and its outputs remain an archival comparator.
 from __future__ import annotations
 
 import argparse
-import hashlib
+from continuum_robot.common.integrity import POLICY, digest as sha, matches, verify
 import itertools
 import json
 import platform
@@ -41,10 +41,6 @@ DEFAULT_OUTPUT = ROOT / "results" / "final" / "phase6_review_v2"
 DEFAULT_MODELS = ROOT / "artifacts" / "phase6_review_v2"
 
 
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def save_json(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
@@ -57,12 +53,13 @@ def load_inputs(data: Path, splits: Path, name: str):
     source = data / "Dataset-Actions-Positions.txt"
     flagged_file = data / "real_dataset_flagged.csv"
     analysis = json.loads((data / "dataset_analysis.json").read_text(encoding="utf-8"))
-    if sha(source) != analysis["source_sha256"]:
+    if not matches(source, analysis["source_sha256"], analysis.get("hash_policy")):
         raise ValueError("Source changed since analysis; stop and reanalyse explicitly")
     if float(analysis["position_to_mm_assumption"]) != 1.0:
         raise ValueError("Protocol assumes source XYZ in mm; document and implement any alternative unit first")
     split = json.loads((splits / f"{name}.json").read_text(encoding="utf-8"))
-    if split["basis"] != flagged_file.name or split["dataset_sha256"] != sha(flagged_file):
+    if split["basis"] != flagged_file.name or not matches(
+            flagged_file, split["dataset_sha256"], split.get("hash_policy")):
         raise ValueError("Split does not match flagged source; recreate a versioned protocol explicitly")
     frame = pd.read_csv(flagged_file).set_index("row_id", drop=False)
     raw = legacy.load_source(source).set_index("row_id", drop=False)
@@ -173,7 +170,11 @@ def fit_nn(x: np.ndarray, y: np.ndarray, xv: np.ndarray, yv: np.ndarray,
 
 
 def run_one(name: str, data: Path, splits: Path, output: Path, models: Path,
-            seed: int, epochs: int) -> None:
+            seed: int, epochs: int, *, geometry=pcc_model.LEGACY, freeze_sha256=None) -> None:
+    if geometry != pcc_model.LEGACY and (geometry not in pcc_model.VARIANTS or not freeze_sha256
+                                        or output == DEFAULT_OUTPUT or models == DEFAULT_MODELS):
+        raise ValueError("Corrected runs require a geometry freeze and separate directories")
+    lineage = {"geometry": geometry, "freeze_sha256": freeze_sha256, "hash_policy": POLICY}
     result_dir, model_dir = output / name, models / name
     if result_dir.exists() or model_dir.exists():
         raise FileExistsError(f"{name} already has v2 outputs. Use a fresh --output and --models path for a new run")
@@ -186,7 +187,8 @@ def run_one(name: str, data: Path, splits: Path, output: Path, models: Path,
     train = frame.index.get_indexer(train_ids)
     val = frame.index.get_indexer(val_ids)
     test = frame.index.get_indexer(test_ids)
-    registered, chosen, candidates = choose_registration(commands, xyz, train, val)
+    forward = pcc_xyz if geometry == pcc_model.LEGACY else lambda u: pcc_model.endpoints(u, geometry)
+    registered, chosen, candidates = choose_registration(commands, xyz, train, val, pcc_forward=forward)
     residual = xyz - registered
     x = commands / 10
     x_scaler = StandardScaler().fit(x[train])
@@ -266,14 +268,14 @@ def run_one(name: str, data: Path, splits: Path, output: Path, models: Path,
                                "mean_signed_Z_mm": float(signed[:, 2].mean()),
                                **error_metrics(signed)})
     pd.DataFrame(plane_rows).to_csv(result_dir / "plane_metrics.csv", index=False)
-    save_json(result_dir / "registration.json", {"selected": chosen, "candidates": candidates,
+    save_json(result_dir / "registration.json", {**lineage, "selected": chosen, "candidates": candidates,
         "fit_ids": train_ids.tolist(), "selection_ids": val_ids.tolist(), "test_ids": test_ids.tolist(),
         "assumptions": {"source_XYZ_unit": "mm (unverified)", "scale_fitted": False,
                         "PCC_geometry_mm": {"L": pcc_model.L, "d": pcc_model.d}, "marker": "PCC tip assumed"},
         "interpretation": "Train-registered PCC; cable order is an internal convention, not physical identification"})
     pd.DataFrame([{k: candidate[k] for k in ("method", "order", "validation_RMSE_mm")}
                   for candidate in candidates]).to_csv(result_dir / "registration_candidates.csv", index=False)
-    save_json(model_dir / "metadata.json", {"version": VERSION, "experiment": name, "seed": seed,
+    save_json(model_dir / "metadata.json", {**lineage, "version": VERSION, "experiment": name, "seed": seed,
         "epochs_max": epochs, "hashes": hashes, "registration_sha256": sha(result_dir / "registration.json"),
         "split": split, "selection": selection, "fit_ids": train_ids.tolist(), "validation_ids": val_ids.tolist(),
         "test_ids": test_ids.tolist(), "models": list(METHODS), "preprocessing": "input and residual scalers fit on training rows only",
@@ -281,7 +283,7 @@ def run_one(name: str, data: Path, splits: Path, output: Path, models: Path,
         "versions": {"python": platform.python_version(), "numpy": np.__version__,
                      "sklearn": sklearn.__version__, "torch": torch.__version__}})
     model_hashes = {path.name: sha(path) for path in sorted(model_dir.iterdir()) if path.is_file()}
-    save_json(result_dir / "provenance.json", {"version": VERSION, "model_metadata_sha256": sha(model_dir / "metadata.json"),
+    save_json(result_dir / "provenance.json", {**lineage, "version": VERSION, "model_metadata_sha256": sha(model_dir / "metadata.json"),
         "model_file_sha256": model_hashes,
         "predictions_sha256": sha(result_dir / "predictions.csv"), "metrics_sha256": sha(result_dir / "metrics.csv"),
         "source_sha256": hashes["source_sha256"], "split_sha256": hashes["split_sha256"],
@@ -359,7 +361,8 @@ def plot_one(name: str, frame: pd.DataFrame, metrics: pd.DataFrame, output: Path
         save_figure(fig, output / "held_out_region.png")
 
 
-def report(data: Path, splits: Path, output: Path, models: Path) -> pd.DataFrame:
+def report(data: Path, splits: Path, output: Path, models: Path, *,
+           geometry=pcc_model.LEGACY, freeze_sha256=None) -> pd.DataFrame:
     """Aggregate completed v2 experiments; never trains or regenerates data."""
     tables = []
     for name in EXPERIMENTS:
@@ -367,6 +370,10 @@ def report(data: Path, splits: Path, output: Path, models: Path) -> pd.DataFrame
         provenance = json.loads((directory / "provenance.json").read_text(encoding="utf-8"))
         metadata_file = models / name / "metadata.json"
         metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+        for item in (metadata, provenance):
+            if item.get("geometry", pcc_model.LEGACY) != geometry or item.get("freeze_sha256") != freeze_sha256:
+                raise ValueError(f"Incompatible geometry: {name}")
+        verify(directory / "registration.json", metadata["registration_sha256"], metadata.get("hash_policy"))
         if provenance["version"] != VERSION or metadata["version"] != VERSION:
             raise ValueError(f"Protocol version mismatch: {name}")
         for key, path in (("source_sha256", data / "Dataset-Actions-Positions.txt"),
@@ -374,12 +381,12 @@ def report(data: Path, splits: Path, output: Path, models: Path) -> pd.DataFrame
                           ("predictions_sha256", directory / "predictions.csv"),
                           ("metrics_sha256", directory / "metrics.csv"),
                           ("model_metadata_sha256", metadata_file)):
-            if provenance[key] != sha(path):
+            if not matches(path, provenance[key], provenance.get("hash_policy")):
                 raise ValueError(f"Stale {name} artifact: {path}")
         if provenance["test_ids"] != metadata["test_ids"]:
             raise ValueError(f"Test ID mismatch: {name}")
         for filename, expected in provenance["model_file_sha256"].items():
-            if sha(models / name / filename) != expected:
+            if not matches(models / name / filename, expected, provenance.get("hash_policy")):
                 raise ValueError(f"Stale {name} model artifact: {filename}")
         for filename in ("registration.json", "registration_candidates.csv", "plane_metrics.csv",
                          "error_distribution.png", "plane_error_maps.png", "coordinate_comparison.png",
@@ -415,7 +422,7 @@ def report(data: Path, splits: Path, output: Path, models: Path) -> pd.DataFrame
     ax.legend(); light_grid(ax)
     save_figure(fig, output / "sparse_grid_accuracy.png")
     primary = combined[combined.experiment == "random"].set_index("method")
-    lines = ["# Phase 6 review v2: physical test results", "",
+    lines = [f"# Phase 6 review v2: physical test results ({geometry})", "",
              "These results use original physical measurements, an assumed mm XYZ unit, and a PCC transform fitted on training measurements and selected on validation measurements. They do not identify the physical cable numbering or independently calibrate the sensor frame.", "",
              f"RQ1: Train-registered PCC RMSE = {primary.loc['PCC', 'RMSE_norm']:.6f} mm.",
              f"RQ2: FFNN RMSE = {primary.loc['FFNN', 'RMSE_norm']:.6f} mm; compare against PCC on the same {int(primary.loc['PCC', 'N'])} test rows.",
@@ -438,9 +445,9 @@ def compare_old_new(data: Path, splits: Path, output: Path, models: Path,
         old_predictions = pd.read_csv(old / name / "predictions_all.csv")
         new_predictions = pd.read_csv(output / name / "predictions.csv")
         old_provenance = json.loads((data / "experiments" / name / "prediction_provenance.json").read_text())
-        if old_provenance["input_sha256"] != sha(data / "real_dataset_flagged.csv"):
+        if not matches(data / "real_dataset_flagged.csv", old_provenance["input_sha256"], old_provenance.get("hash_policy")):
             raise ValueError(f"Old {name} inputs do not match current source processing")
-        if old_provenance["prediction_sha256"] != sha(data / "experiments" / name / "real_vs_pcc.csv"):
+        if not matches(data / "experiments" / name / "real_vs_pcc.csv", old_provenance["prediction_sha256"], old_provenance.get("hash_policy")):
             raise ValueError(f"Old {name} registered positions changed")
         if set(old_predictions.row_id) != set(new_predictions.row_id):
             raise ValueError(f"Old/new test IDs differ: {name}")

@@ -4,7 +4,37 @@ L = 110.0  # nominal backbone length [mm]
 d = 5.0    # tendon routing radius / spacing parameter used in PCC formulas [mm]
 
 
-def pcc_phi_kappa_theta(dl1, dl2, dl3):
+LEGACY = "legacy-v2"
+VARIANTS = {"A": "constant centreline s=L", "B": "mean remaining tendon length s=L-mean(u)"}
+
+
+def _parameters(u, geometry):
+    if geometry not in VARIANTS:
+        raise ValueError("Expected PCC geometry A or B")
+    # Length differences evaluated directly on shortenings avoid cancellation near zero.
+    a, b, c = np.moveaxis(np.asarray(u, dtype=float), -1, 0)
+    x, y = 3 * (c - b), np.sqrt(3) * ((a - b) + (a - c))
+    theta = np.hypot(x, y) / (3 * np.sqrt(3) * d)
+    s = L if geometry == "A" else L - (a + b + c) / 3
+    return np.arctan2(y, x), theta / s, theta, s
+
+
+def _arc(phi, theta, length):
+    # 1-cos(t) = 2 sin(t/2)^2; both ratios have analytic limits at zero.
+    radial = length * theta * 0.5 * np.sinc(theta / (2 * np.pi))**2
+    return radial * np.cos(phi), radial * np.sin(phi), length * np.sinc(theta / np.pi)
+
+
+def endpoints(shortenings, geometry):
+    """Vectorized corrected PCC, (..., 3) in mm. Never defaults to a variant."""
+    phi, _, theta, s = _parameters(shortenings, geometry)
+    return np.stack(_arc(phi, theta, s), axis=-1)
+
+
+def pcc_phi_kappa_theta(dl1, dl2, dl3, *, geometry=LEGACY):
+    if geometry != LEGACY:
+        return _parameters((dl1, dl2, dl3), geometry)[:3]
+    # Preserve the published Phase 1-6 parameterization for historical callers.
     # Convert tendon shortenings to tendon lengths
     l1 = L - dl1
     l2 = L - dl2
@@ -29,7 +59,11 @@ def pcc_phi_kappa_theta(dl1, dl2, dl3):
     return phi, kappa, theta
 
 
-def pcc_shape(dl1, dl2, dl3, n_points=60):
+def pcc_shape(dl1, dl2, dl3, n_points=60, *, geometry=LEGACY):
+    if geometry != LEGACY:
+        phi, _, theta, length = _parameters((dl1, dl2, dl3), geometry)
+        fraction = np.linspace(0., 1., n_points)
+        return (*_arc(phi, theta * fraction, length * fraction), theta)
     # Compute PCC parameters from tendon shortenings
     phi, kappa, theta = pcc_phi_kappa_theta(dl1, dl2, dl3)
 
@@ -57,7 +91,10 @@ def pcc_shape(dl1, dl2, dl3, n_points=60):
     return X, Y, Z, theta
 
 
-def pcc_forward(dl1, dl2, dl3):
+def pcc_forward(dl1, dl2, dl3, *, geometry=LEGACY):
+    if geometry != LEGACY:
+        phi, _, theta, length = _parameters((dl1, dl2, dl3), geometry)
+        return (*_arc(phi, theta, length), theta)
     # Convenience wrapper: return only tip position + theta
     X, Y, Z, theta = pcc_shape(dl1, dl2, dl3, n_points=50) 
     return X[-1], Y[-1], Z[-1], theta 

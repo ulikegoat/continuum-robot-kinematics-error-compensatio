@@ -25,7 +25,7 @@ The forward correction adds a learned Cartesian residual to the analytical predi
 
 *Residual-model training (a) and held-out inference and evaluation (b).* [SVG](figures/publication/phase2/residual_compensation_pipeline.svg) · [PDF](figures/publication/phase2/residual_compensation_pipeline.pdf).
 
-## The study in six phases
+## Research phases
 
 ### 1. Analytical forward kinematics
 
@@ -133,6 +133,113 @@ KNN has the lowest RMSE on random and sparse-grid tests; FFNN leads the three re
 <img src="figures/publication/phase6/plane12_error_map.png" alt="Physical plane-12 endpoint error maps for registered PCC and FFNN on a common colour scale" width="760">
 
 *Plane-12 physical endpoint errors on a common colour scale.* Additional [FFNN training history](figures/publication/phase6/random_ffnn_training_history.png) and [per-axis and paired-version comparison](figures/publication/phase6/axis_and_paired_version_comparison.png) are available.
+
+### 7. Compensated inverse kinematics
+
+Can a better forward model select a command whose **recorded endpoint** is closer to a desired position? The historical arc uses nominal length while the reported bend used mean remaining tendon length. Phase 7 derives the bend from tendon differences and compares two consistent arc lengths on **validation only**. An explicit decision freezes the geometry before recomputing the seven physical protocols in separate directories. Sections 1–6 above retain the original results.
+
+The study reuses the saved random split and one ordered sample of 500 test points. **A** searches the same 4,538 held-out commands using registered PCC, PCC + FFNN and PCC + KNN. Only after selection is each command matched to a recorded endpoint. Exact retrieval reuses a recording; it does not demonstrate repeatability. **B** compares continuous PCC and PCC + FFNN IK using a separately fitted direct XYZ surrogate S for scoring only. These estimates are not physical measurements. XYZ units are assumed to be millimetres and registration is empirical.
+
+#### Geometry and corrected forward results
+
+The [validation comparison](results/final/phase7/validation/comparison.csv) used 4,538 points per variant. **A was frozen**: constant centreline length (6.266874 mm RMSE) versus mean remaining tendon length B (7.030263 mm). Inextensibility is an assumption, not a measured construction property. The historical arc effectively amplified bending by `L / mean_remaining_length`. This may have compensated for unmodelled effects: despite consistent angles, the random-test PCC RMSE increased from 4.970205 to 6.320057 mm. See the [decision record](artifacts/phase7/geometry/geometry.json) and [derivation, calibration assumptions and limitations](docs/phase7.md).
+
+Spatial RMSE in assumed mm, rounded to six decimals. Each [corrected Phase 6 protocol](results/final/phase6_geometry_corrected/A/all_metrics.csv) has its own registration, train-fitted scalers and residual models.
+
+| Test protocol | N | PCC | Linear | Ridge 2 | Ridge 3 | KNN | FFNN |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random | 4538 | 6.320057 | 2.366183 | 1.543659 | 1.047735 | **0.321942** | 0.369828 |
+| Sparse 0.2 mm | 22625 | 6.291149 | 2.357853 | 1.510426 | 1.021691 | **0.409986** | 0.537484 |
+| Sparse 0.5 mm | 29000 | 6.303842 | 2.364423 | 1.524752 | 1.036500 | **0.583183** | 0.667176 |
+| Sparse 1.0 mm | 29925 | 6.319354 | 2.363751 | 1.533698 | 1.070729 | **0.883670** | 0.980345 |
+| Region 1 | 441 | 3.978304 | 3.093167 | 0.700781 | 0.341817 | 0.804666 | **0.161609** |
+| Region 2 | 441 | 5.278837 | 1.621096 | 1.053518 | 0.839983 | 0.755384 | **0.259796** |
+| Region 3 | 441 | 4.221619 | 2.746286 | 1.173807 | 1.175323 | 0.732602 | **0.229112** |
+
+These are internal held-out regions, not extrapolation beyond 0–10 mm. Additional tests partially overlap the random data used to choose geometry; they compare methods conditional on A. The main random test is disjoint from geometry fitting and selection. The GUI and API display historical models, not these Phase 7 results.
+
+#### A. Recorded responses (primary evidence)
+
+[500 ordered targets](results/final/phase7/targets/targets.csv), seed 42. Each row below uses 500 attempts. [Error statistics](results/final/phase7/experiment_a/evaluation/metrics.csv) are in assumed mm. [Paired counts](results/final/phase7/experiment_a/evaluation/paired.csv) are improved / worse / equal relative to PCC, with equality within 1e-6 mm.
+
+| Model | Mean | Median | RMSE | P95 | Max | ≤1 mm | Exact ID | Paired |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| PCC | 4.346406 | 3.667712 | 5.350329 | 10.160261 | 14.685543 | 14.0% | 9.6% | baseline |
+| PCC + FFNN | 0.056440 | 0 | 0.338011 | 0 | 4.047687 | 97.6% | 96.0% | 448 / 4 / 48 |
+| PCC + KNN | 0.036893 | 0 | 0.242166 | 0 | 2.051797 | 98.4% | 97.2% | 452 / 0 / 48 |
+
+Both corrections selected commands with closer recorded endpoints on most targets. The originating command is in the candidate set. Retrieving the same observation explains the zero medians and P95s; these are not repeated physical executions.
+
+#### B. Continuous IK (estimated only)
+
+The direct XYZ evaluator S is a local linear RBF with 32 neighbours, smoothing 0 and no scaling. [Validation RMSE](artifacts/phase7/surrogate/validation.csv): 0.302768 mm. [Test, N=4,538](results/final/phase7/surrogate/metrics.csv): RMSE 0.310423, P95 0.430522, XYZ RMSE 0.208368 / 0.187948 / 0.132745 mm. S never selects commands.
+
+[Final B v2 metrics](results/final/phase7/experiment_b_v2/evaluation/metrics.csv), assumed mm. Errors use scored cases; success includes failures in the denominator. Boundary counts refer to valid solutions.
+
+| Model | Mean | Median | RMSE | P95 | Max | ≤1 mm | Converged | Failed | Boundary |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| PCC | 4.341349 | 3.452853 | 5.264658 | 9.993181 | 14.393379 | 11.4% | 500/500 | 0 | 105 |
+| PCC + FFNN | 0.206491 | 0.142110 | 0.321209 | 0.619937 | 2.217058 | 98.4% | 500/500 | 0 | 3 |
+
+The estimated RMSE gap (4.943449 mm) exceeds the global test RMSE of S, but the compensated RMSE is comparable to it. This is not a new physical accuracy measurement; the global RMSE of S is not a pointwise error bound.
+
+**[Final Phase 7 report](results/final/phase7/report_v2.md)** · [PCC checks](results/final/phase7/pcc_verification/checks.csv) · [A results](results/final/phase7/experiment_a/evaluation/results.csv) · [B v2 results](results/final/phase7/experiment_b_v2/evaluation/results.csv)
+
+The [B v2 comparison](results/final/phase7/experiment_b_v2/comparison/comparison.json) confirmed equivalence to the [archived control](results/final/phase7/report.md). Commands, predicted distances, estimated errors and metrics were unchanged. All 1,000 selected runs recorded 5–27 completed outer TRF iterations each.
+
+Revised figures: [error CDF with detail](figures/publication/phase7/a_cdf_v2.png), [FFNN improvement](figures/publication/phase7/a_ffnn_improvement_v2.png), [KNN improvement](figures/publication/phase7/a_knn_improvement_v2.png).
+
+#### Phase 7 reproduction
+
+**Confirmed pytest result: 41 passed, 7 warnings in 34.98s.** One Starlette TestClient deprecation, three scikit-learn version warnings for historical artifacts and three pandas deprecations. See [warning details and environment](docs/phase7.md#environment-and-submission-workflow).
+
+PowerShell at the repository root, with the package installed in the clean environment. Run stages individually and stop on error. Existing sealed stages are verified and reused, never silently replaced.
+
+```powershell
+$py = '.\.venv-clean\Scripts\python.exe'
+& $py -m pytest -q -ra
+& $py -m continuum_robot.phase7 pcc-checks
+```
+
+Original preparation order for a separate rebuild only. The supplied archive already contains the frozen decision, models, targets and selections. B v2 used the existing trained models.
+
+```powershell
+# Geometry validation and decision: use the documented original rationale in a fresh run.
+& $py -m continuum_robot.phase7 quality
+& $py -m continuum_robot.phase7 compare
+$reason = Read-Host 'Reviewed construction and validation rationale for A'
+& $py -m continuum_robot.phase7 freeze --variant A --rationale $reason
+# Train corrected forward models, then prepare targets and freeze both search plans.
+& $py -m continuum_robot.phase7 rebuild
+& $py -m continuum_robot.phase7 targets
+# Selection with saved forward models; scoring attaches measured responses.
+& $py -m continuum_robot.phase7 select-a
+& $py -m continuum_robot.phase7 score-a
+# Train and test the independent evaluator; original B control with saved forward models.
+& $py -m continuum_robot.phase7 train-s
+& $py -m continuum_robot.phase7 test-s
+& $py -m continuum_robot.phase7 select-b
+& $py -m continuum_robot.phase7 score-b
+```
+
+Optional: re-score saved control commands without training or solving IK. Use a new positive repeat number for a new output directory.
+
+```powershell
+& $py -m continuum_robot.phase7 score-a --repeat 1
+& $py -m continuum_robot.phase7 score-b --repeat 1
+```
+
+To reproduce the completed B v2 workflow from the control archive, use the commands below. Only the first stage performs IK on a cache miss. The second uses saved S. The comparison must pass before generating the submission report.
+
+```powershell
+& $py -m continuum_robot.phase7 select-b-v2
+& $py -m continuum_robot.phase7 score-b-v2
+& $py -m continuum_robot.phase7 compare-b
+& $py scripts/regenerate_publication_figures.py --phase 7 --only 7/a_cdf_v2 7/a_ffnn_improvement_v2 7/a_knn_improvement_v2
+& $py -m continuum_robot.phase7 report-v2
+```
+
+To re-score the B v2 commands alone use `& $py -m continuum_robot.phase7 score-b-v2 --repeat 1`.
 
 ## Install and launch the application
 

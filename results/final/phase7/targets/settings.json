@@ -1,0 +1,15 @@
+{
+  "geometry": "A",
+  "freeze_sha256": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735",
+  "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+  "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+  "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+  "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+  "hash_policy": "sha256-lf-v1",
+  "index_file": "results/final/phase5_real_compensation/splits/random.json",
+  "seed": 42,
+  "n": 500,
+  "sampling": "numpy.default_rng(42).choice(test_ids, size=500, replace=False); saved test order",
+  "units": "XYZ assumed millimetres; empirical frame, no independent calibration",
+  "models_sha256": "8ac1954f12e7d90dcd2983d200e5d11d8dbe8917b2ecc35a40a8f0c02ff5e9c3"
+}

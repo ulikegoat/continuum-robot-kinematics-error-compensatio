@@ -5,9 +5,8 @@ backbones are analytical PCC geometry, never measured physical curves.
 """
 from __future__ import annotations
 
-import hashlib
+from continuum_robot.common.integrity import verify
 import json
-from pathlib import Path
 from threading import RLock
 
 import joblib
@@ -45,8 +44,10 @@ def _configure_canonical_synthetic_reference() -> None:
         _synthetic_parameters = parameters
 
 
-def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _legacy_arc_degrees(dl):
+    # Historical shape integrates kappa over L, not over mean tendon length.
+    kappa = pcc_model.pcc_phi_kappa_theta(*dl)[1]
+    return 0.0 if kappa < 1e-9 else float(np.degrees(kappa * pcc_model.L))
 
 
 def _curve(parts) -> np.ndarray:
@@ -102,58 +103,47 @@ class SyntheticAdapter:
             corrected = pcc_curve[-1] + residual
         return {"pcc_curve": pcc_curve, "reference_curve": reference_curve,
                 "pcc": pcc_curve[-1], "reference": reference, "corrected": corrected,
-                "theta_deg": float(np.degrees(pcc_model.pcc_phi_kappa_theta(*dl)[2])),
+                "theta_deg": _legacy_arc_degrees(dl),
                 "reference_label": "Deterministic synthetic reference",
                 "frame_label": "Synthetic PCC coordinates [mm]", "warning": self.warning}
 
 
-class PhysicalAdapter:
-    """A single Phase 6 v2 experiment, preserving its registration and scalers."""
+class PhysicalForward:
+    """Verified predictors without a measurement lookup or a table of test responses."""
 
-    def __init__(self, experiment: str):
+    def __init__(self, experiment, results, models, geometry, freeze_sha256):
         if experiment not in EXPERIMENTS:
             raise ValueError(f"Unknown physical experiment: {experiment}")
+        if geometry != pcc_model.LEGACY and (geometry not in pcc_model.VARIANTS or not freeze_sha256):
+            raise ValueError("Missing or invalid frozen geometry")
         self.experiment = experiment
-        self.result_dir = V2_RESULTS / experiment
-        self.model_dir = V2_MODELS / experiment
-        needed = (self.result_dir / "registration.json", self.result_dir / "predictions.csv",
-                  self.result_dir / "metrics.csv", self.result_dir / "provenance.json",
-                  self.model_dir / "metadata.json", self.model_dir / "input_scaler.joblib",
-                  self.model_dir / "residual_scaler.joblib")
-        missing = [str(p.relative_to(ROOT)) for p in needed if not p.exists()]
-        if missing:
-            raise FileNotFoundError("Phase 6 v2 artifacts unavailable: " + ", ".join(missing))
+        self.result_dir = results / experiment
+        self.model_dir = models / experiment
+        self.geometry = geometry
         provenance = json.loads((self.result_dir / "provenance.json").read_text(encoding="utf-8"))
+        self.policy = provenance.get("hash_policy")
+        self.model_hashes = provenance["model_file_sha256"]
+        verify(self.model_dir / "metadata.json", provenance["model_metadata_sha256"], self.policy)
         metadata = json.loads((self.model_dir / "metadata.json").read_text(encoding="utf-8"))
+        verify(self.result_dir / "registration.json", metadata["registration_sha256"], metadata.get("hash_policy"))
         registration = json.loads((self.result_dir / "registration.json").read_text(encoding="utf-8"))
         if metadata["version"] != provenance["version"] or metadata["experiment"] != experiment:
-            raise ValueError("Phase 6 v2 metadata/provenance mismatch")
-        if _sha(self.model_dir / "metadata.json") != provenance["model_metadata_sha256"]:
-            raise ValueError("Phase 6 v2 metadata changed since evaluation")
-        if _sha(self.result_dir / "registration.json") != metadata["registration_sha256"]:
-            raise ValueError("Phase 6 v2 registration changed since training")
-        if _sha(self.result_dir / "predictions.csv") != provenance["predictions_sha256"]:
-            raise ValueError("Phase 6 v2 predictions changed since evaluation")
-        if _sha(self.result_dir / "metrics.csv") != provenance["metrics_sha256"]:
-            raise ValueError("Phase 6 v2 metrics changed since evaluation")
+            raise ValueError("Phase 6 metadata/provenance mismatch")
+        for record in (metadata, registration, provenance):
+            if (record.get("geometry", pcc_model.LEGACY) != geometry
+                    or record.get("freeze_sha256") != freeze_sha256):
+                raise ValueError("Incompatible geometry or experiment freeze")
         for filename in ("input_scaler.joblib", "residual_scaler.joblib"):
-            if _sha(self.model_dir / filename) != provenance["model_file_sha256"][filename]:
-                raise ValueError(f"Phase 6 v2 scaler changed since evaluation: {filename}")
-        self.metadata = metadata
+            verify(self.model_dir / filename, self.model_hashes[filename], self.policy)
+        self.selection = metadata["selection"]
         self.registration = registration["selected"]
         self.order = self.registration["order"]
         self.rotation = np.asarray(self.registration["row_rotation"], float)
         self.translation = np.asarray(self.registration["translation_mm"], float)
-        self.predictions = pd.read_csv(self.result_dir / "predictions.csv")
-        self.metrics = pd.read_csv(self.result_dir / "metrics.csv")
         self.x_scaler = joblib.load(self.model_dir / "input_scaler.joblib")
         self.y_scaler = joblib.load(self.model_dir / "residual_scaler.joblib")
         self._loaded = {}
         self._model_lock = RLock()
-        self._by_command = {
-            tuple(int(v) for v in row[1:4]): index
-            for index, row in enumerate(self.predictions[["row_id", "l1", "l2", "l3"]].itertuples(index=False, name=None))
-        }
 
     def _load_model(self, name: str):
         with self._model_lock:
@@ -167,11 +157,9 @@ class PhysicalAdapter:
         path = self.model_dir / ("FFNN.pt" if name == "FFNN" else f"{name}.joblib")
         if not path.exists():
             raise FileNotFoundError(f"Selected {name} model missing: {path.relative_to(ROOT)}")
-        expected = json.loads((self.result_dir / "provenance.json").read_text(encoding="utf-8"))["model_file_sha256"].get(path.name)
-        if expected and _sha(path) != expected:
-            raise ValueError(f"Selected {name} model changed since evaluation")
+        verify(path, self.model_hashes[path.name], self.policy)
         if name == "FFNN":
-            architecture = tuple(self.metadata["selection"]["FFNN"]["architecture"])
+            architecture = tuple(self.selection["FFNN"]["architecture"])
             model = FeedForwardNN(3, 3, architecture, "relu")
             model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
             model.eval()
@@ -179,6 +167,43 @@ class PhysicalAdapter:
             model = joblib.load(path)
         self._loaded[name] = model
         return model
+
+
+    def residual(self, dl, name):
+        if name not in PHYSICAL_MODELS:
+            raise ValueError(f"Unknown model: {name}")
+        model = self._load_model(name)
+        scaled = self.x_scaler.transform(dl)
+        if self.geometry == pcc_model.LEGACY:
+            scaled = scaled.astype(np.float32)  # Match the historical viewer's preprocessing.
+        if name == "FFNN":
+            with torch.no_grad():
+                delta = model(torch.as_tensor(scaled, dtype=torch.float32)).numpy()
+        else:
+            delta = model.predict(scaled)
+        return self.y_scaler.inverse_transform(delta)
+
+    def predict(self, commands, name):
+        u = np.asarray(commands, dtype=float).reshape(-1, 3)
+        tips = pcc_model.endpoints(u[:, self.order], self.geometry) @ self.rotation + self.translation
+        return tips if name == "PCC" else tips + self.residual(u, name)
+
+
+class PhysicalAdapter(PhysicalForward):
+    """Historical viewer: never attach corrected residuals to legacy PCC."""
+
+    def __init__(self, experiment: str):
+        super().__init__(experiment, V2_RESULTS, V2_MODELS, pcc_model.LEGACY, None)
+        provenance = json.loads((self.result_dir / "provenance.json").read_text(encoding="utf-8"))
+        for filename in ("metrics", "predictions"):
+            verify(self.result_dir / f"{filename}.csv", provenance[f"{filename}_sha256"], self.policy)
+        self.metadata = json.loads((self.model_dir / "metadata.json").read_text(encoding="utf-8"))
+        self.predictions = pd.read_csv(self.result_dir / "predictions.csv")
+        self.metrics = pd.read_csv(self.result_dir / "metrics.csv")
+        self._by_command = {
+            tuple(int(v) for v in row[1:4]): index
+            for index, row in enumerate(self.predictions[["row_id", "l1", "l2", "l3"]].itertuples(index=False, name=None))
+        }
 
     def evaluate(self, shortening_mm: np.ndarray, model_name: str) -> dict:
         if model_name not in PHYSICAL_MODELS:
@@ -189,21 +214,14 @@ class PhysicalAdapter:
         pcc_tip = registered_curve[-1]
         corrected = pcc_tip.copy()
         if model_name != "PCC":
-            model = self._load_model(model_name)
-            scaled = self.x_scaler.transform(dl.reshape(1, 3)).astype(np.float32)
-            if model_name == "FFNN":
-                with torch.no_grad():
-                    delta_scaled = model(torch.from_numpy(scaled)).numpy()
-            else:
-                delta_scaled = model.predict(scaled)
-            corrected = pcc_tip + self.y_scaler.inverse_transform(delta_scaled)[0]
+            corrected = pcc_tip + self.residual(dl.reshape(1, 3), model_name)[0]
         # Exact observations belong to the selected experiment's TEST split.
         # Slider positions between sampled commands have no observed endpoint here.
         index = self.test_index_for_command(dl)
         observed = None if index is None else self.predictions.iloc[index][["x_real", "y_real", "z_real"]].to_numpy(float)
         return {"pcc_curve": registered_curve, "reference_curve": None,
                 "pcc": pcc_tip, "reference": observed, "corrected": corrected,
-                "theta_deg": float(np.degrees(pcc_model.pcc_phi_kappa_theta(*dl[self.order])[2])),
+                "theta_deg": _legacy_arc_degrees(dl[self.order]),
                 "reference_label": "Measured test endpoint" if observed is not None else "No selected-test measurement",
                 "frame_label": "Assumed measurement coordinates [mm]",
                 "warning": "Empirical train-only registration; sensor frame is not independently calibrated"}

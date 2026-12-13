@@ -310,6 +310,9 @@ def solve_active_set(
     active: tuple[int, ...],
     start_dl: np.ndarray,
     cfg: IKConfig,
+    *,
+    bounded_jacobian: bool = False,
+    diagnostics: dict | None = None,
 ) -> tuple[np.ndarray, int, bool, str]:
     if not active:
         return np.zeros(3, dtype=np.float64), 1, True, "constant"
@@ -323,12 +326,15 @@ def solve_active_set(
         res = least_squares(
             residual_q,
             q0,
+            jac=(lambda q: numerical_jacobian(q, residual_q, cfg)) if bounded_jacobian else "2-point",
             bounds=(cfg.dl_min, cfg.dl_max),
             max_nfev=cfg.max_nfev,
             xtol=1e-10,
             ftol=1e-10,
             gtol=1e-10,
         )
+        if diagnostics is not None:
+            diagnostics.update(status=int(res.status), message=str(res.message))
         return dl_from_vars(res.x, active), int(res.nfev), bool(res.success), "scipy.least_squares"
 
     q, nfev, success = damped_least_squares(q0, residual_q, cfg)

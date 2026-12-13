@@ -1,0 +1,12 @@
+{
+  "context": {
+    "control": "060f428555b2ba476bb98a5196c886e5af603dd081a8a1b47f020dfc0d0e99e7",
+    "v2": "74f133a0a267841c0c11b294bf4cbce3bb9aa6e466a00dc9c06e7fbbd840eee2",
+    "atol_mm": 1e-06,
+    "rtol": 0
+  },
+  "hash_policy": "sha256-lf-v1",
+  "files": {
+    "comparison.json": "a06fc0525008c74f106072e9a868e0284055a5fa9443d331635c2adedc2a45a7"
+  }
+}

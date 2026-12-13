@@ -1,0 +1,19 @@
+method,order,validation_RMSE_mm
+translation,"[0, 1, 2]",60.20522076764231
+proper_rigid,"[0, 1, 2]",19.223345629366552
+reflected_rigid,"[0, 1, 2]",6.266874220204528
+translation,"[0, 2, 1]",73.48948419712723
+proper_rigid,"[0, 2, 1]",6.266874220204519
+reflected_rigid,"[0, 2, 1]",19.223345629366555
+translation,"[1, 0, 2]",47.4564854840993
+proper_rigid,"[1, 0, 2]",6.266874220204526
+reflected_rigid,"[1, 0, 2]",19.22334562936655
+translation,"[1, 2, 0]",80.71522661402429
+proper_rigid,"[1, 2, 0]",19.223345629366545
+reflected_rigid,"[1, 2, 0]",6.266874220204529
+translation,"[2, 0, 1]",56.16819518276328
+proper_rigid,"[2, 0, 1]",19.223345629366545
+reflected_rigid,"[2, 0, 1]",6.2668742202045316
+translation,"[2, 1, 0]",75.11098630067706
+proper_rigid,"[2, 1, 0]",6.26687422020451
+reflected_rigid,"[2, 1, 0]",19.223345629366555

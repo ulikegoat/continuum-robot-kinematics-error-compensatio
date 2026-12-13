@@ -1,0 +1,17 @@
+{
+  "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+  "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+  "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+  "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+  "hash_policy": "sha256-lf-v1",
+  "index_file": "results/final/phase5_real_compensation/splits/random.json",
+  "rows": 30250,
+  "missing": 51,
+  "units": "XYZ assumed millimetres; empirical frame, no independent calibration",
+  "split_sizes": [
+    21174,
+    4538,
+    4538
+  ],
+  "historical_geometry": "legacy-v2"
+}
