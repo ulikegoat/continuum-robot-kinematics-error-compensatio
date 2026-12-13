@@ -393,16 +393,23 @@ def phase6() -> None:
         save(fig, 6, "random_ffnn_training_history")
 
 
+def phase7() -> None:
+    from continuum_robot.phase7.report import publication
+    publication(lambda fig, name: save(fig, 7, name), COLORS, clean_axes)
+
+
 def main() -> None:
     global ONLY
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=["all", "1", "2", "3", "4", "5", "6"], default="all")
+    parser.add_argument("--phase", choices=["all", "1", "2", "3", "4", "5", "6", "7"], default="all")
     parser.add_argument("--only", nargs="+", metavar="PHASE/FIGURE",
                         help="Write only named figures, for example 5/noise 5/architecture")
     args = parser.parse_args()
     ONLY = set(args.only) if args.only else None
     use_style()
     generators = {1: phase1, 2: phase2, 3: phase3, 4: phase4, 5: phase5, 6: phase6}
+    if args.phase == "7" or (RESULTS / "phase7/experiment_b/evaluation/manifest.json").is_file():
+        generators[7] = phase7
     for phase, generator in generators.items():
         if args.phase in ("all", str(phase)) and (ONLY is None or any(
                 name.startswith(f"{phase}/") for name in ONLY)):

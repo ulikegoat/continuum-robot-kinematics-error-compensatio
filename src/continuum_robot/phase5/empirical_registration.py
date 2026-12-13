@@ -26,7 +26,8 @@ def fit_rigid(source: np.ndarray, target: np.ndarray, orientation: int):
 
 def register_experiment(name: str, data: Path = p.DATA):
     split = json.loads((p.RESULTS / "splits" / f"{name}.json").read_text())
-    if split["basis"] != "real_dataset_flagged.csv" or split["dataset_sha256"] != p.digest(data / "real_dataset_flagged.csv"):
+    if split["basis"] != "real_dataset_flagged.csv" or not p.matches(
+            data / "real_dataset_flagged.csv", split["dataset_sha256"], split.get("hash_policy")):
         raise ValueError("Recreate source-only splits before empirical registration")
     frame = pd.read_csv(data / "real_dataset_flagged.csv")
     frame = frame[frame.is_valid].set_index("row_id", drop=False)
@@ -77,10 +78,13 @@ def main():
     source = p.DATA / "Dataset-Actions-Positions.txt"
     if not source.exists(): parser.error(f"Missing source: {source}")
     analysis_path = p.DATA / "dataset_analysis.json"
-    analysis_current = analysis_path.exists() and json.loads(analysis_path.read_text())["source_sha256"] == p.digest(source)
+    analysis = json.loads(analysis_path.read_text()) if analysis_path.exists() else {}
+    analysis_current = bool(analysis) and p.matches(source, analysis["source_sha256"], analysis.get("hash_policy"))
     if not analysis_current: p.analyze(source)
     split_path = p.RESULTS / "splits" / "random.json"
-    split_current = split_path.exists() and json.loads(split_path.read_text())["dataset_sha256"] == p.digest(p.DATA / "real_dataset_flagged.csv") and json.loads(split_path.read_text())["seed"] == args.seed
+    split = json.loads(split_path.read_text()) if split_path.exists() else {}
+    split_current = bool(split) and p.matches(p.DATA / "real_dataset_flagged.csv", split["dataset_sha256"],
+                                             split.get("hash_policy")) and split["seed"] == args.seed
     if not split_current: p.prepare(seed=args.seed)
     names = ["random", "sparse_2", "sparse_5", "sparse_10", "region_1", "region_2", "region_3"] if args.experiment == "all" else [args.experiment]
     for name in names:

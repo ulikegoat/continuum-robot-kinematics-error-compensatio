@@ -1,0 +1,3 @@
+method,improved,worsened,equal
+FFNN,448,4,48
+KNN,452,0,48

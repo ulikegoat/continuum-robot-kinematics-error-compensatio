@@ -8,7 +8,7 @@ Original measurements are immutable; row_id always refers to the source row.
 from __future__ import annotations
 
 import argparse
-import hashlib
+from continuum_robot.common.integrity import POLICY, digest, matches
 import itertools
 import json
 import platform
@@ -46,12 +46,10 @@ METHODS = ["PCC", "Linear", "Ridge2", "Ridge3", "FFNN"]
 
 
 def write_json(path: Path, value):
+    if isinstance(value, dict) and any(k.endswith("_sha256") for k in value):
+        value = {"hash_policy": POLICY, **value}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-
-
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def load_source(path: Path) -> pd.DataFrame:
@@ -308,7 +306,9 @@ def validate_predictions(data: Path):
     provenance = json.loads(provenance_file.read_text())
     if provenance.get("registration_method") != "train_only_empirical" and provenance["calibration"].get("verified") is not True:
         raise ValueError("Prediction calibration is unverified")
-    if digest(prediction) != provenance["prediction_sha256"] or digest(DATA / "real_dataset_flagged.csv") != provenance["input_sha256"]:
+    policy = provenance.get("hash_policy")
+    if not matches(prediction, provenance["prediction_sha256"], policy) or not matches(
+            DATA / "real_dataset_flagged.csv", provenance["input_sha256"], policy):
         raise ValueError("Predictions or analysis changed; regenerate predictions and splits")
 
 
@@ -321,7 +321,7 @@ def train_experiment(name: str, data: Path = DATA, epochs: int = 300, seed: int 
     validate_predictions(data)
     split = json.loads((RESULTS / "splits" / f"{name}.json").read_text())
     expected_basis = data / split["basis"] if (data / split["basis"]).exists() else DATA / split["basis"]
-    if split["dataset_sha256"] != digest(expected_basis):
+    if not matches(expected_basis, split["dataset_sha256"], split.get("hash_policy")):
         raise ValueError("Dataset changed after splitting")
     frame = pd.read_csv(data / "real_vs_pcc.csv").set_index("row_id")
     torch.set_num_threads(4)
@@ -393,7 +393,7 @@ def evaluate_experiment(name: str, data: Path = DATA):
     for variant in ("all", "clean_train"):
         folder = MODELS / name / variant
         meta = json.loads((folder / "metadata.json").read_text())
-        if meta["dataset_sha256"] != digest(data / "real_vs_pcc.csv"):
+        if not matches(data / "real_vs_pcc.csv", meta["dataset_sha256"], meta.get("hash_policy")):
             raise ValueError("Evaluation dataset differs from trained model dataset")
         ids = meta["split"]["test"]; xt, target = arrays(frame, ids)
         sx = joblib.load(folder / "x_scaler.pkl"); sy = joblib.load(folder / "y_scaler.pkl")
@@ -481,7 +481,7 @@ def summarise():
         raise ValueError("All seven experiments must be evaluated before final report")
     for name in required:
         record = json.loads((RESULTS / name / "evaluation.json").read_text())
-        if record["dataset_sha256"] != digest(Path(record["prediction_dataset"])):
+        if not matches(Path(record["prediction_dataset"]), record["dataset_sha256"], record.get("hash_policy")):
             raise ValueError(f"Stale evaluation: {name}")
     frame = pd.concat(tables, ignore_index=True); frame.to_csv(RESULTS / "all_metrics.csv", index=False)
     primary = frame[(frame.variant == "all") & (frame.subset == "full_test")]

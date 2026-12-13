@@ -1,0 +1,31 @@
+{
+  "context": {
+    "code": {
+      "kinematics/pcc_model.py": "a9f6d47738592a823e3571fbe1b197e5f9da609b7fa9d9bc2dd778b48e6fd4d7",
+      "phase7/pcc_checks.py": "afa82458ba21e6be853cfa088079fff8ec6cc10aa9e57ded4cdc8ed2e1c71f5a"
+    },
+    "L": 110.0,
+    "d": 5.0,
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        10,
+        10,
+        0
+      ]
+    ]
+  },
+  "hash_policy": "sha256-lf-v1",
+  "files": {
+    "checks.csv": "744949aecab8b8c62aa7ee869510a8fd68fae729f243a975f1c9201e37949270"
+  }
+}

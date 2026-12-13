@@ -1,0 +1,98 @@
+{
+  "geometry": "A",
+  "freeze_sha256": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735",
+  "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+  "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+  "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+  "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+  "hash_policy": "sha256-lf-v1",
+  "index_file": "results/final/phase5_real_compensation/splits/random.json",
+  "seed": 42,
+  "n": 500,
+  "sampling": "numpy.default_rng(42).choice(test_ids, size=500, replace=False); saved test order",
+  "units": "XYZ assumed millimetres; empirical frame, no independent calibration",
+  "models_sha256": "8ac1954f12e7d90dcd2983d200e5d11d8dbe8917b2ecc35a40a8f0c02ff5e9c3",
+  "targets_sha256": "916778c65856ee1e218a27608897b6c9a8f7acf36c5ff71a5b64f4f75361c1ed",
+  "experiment": "A",
+  "smoke": false,
+  "settings": {
+    "candidates": 4538,
+    "tie": "lexicographic raw commands",
+    "equal_mm": 1e-06,
+    "zero_mm": 1e-09
+  },
+  "methods": [
+    "PCC",
+    "FFNN",
+    "KNN"
+  ],
+  "scipy": "1.17.1",
+  "numpy": "2.4.6",
+  "implementation": {
+    "phase7/selection.py": "61e26a183250256990eab5dd383d218e50e077058bb06d391a3a853919d1b341",
+    "phase7/experiments.py": "d200227397a6d00813941d78fabda710161803bfccd3ef2f4324b6ab77086db2",
+    "phase4/inverse_kinematics.py": "a6d8a2fcf1c8495321c8d50c1c9c94edc3a0d550097cc3fbac8b80b74935aa79",
+    "gui/model_adapter.py": "45c5082de2754410dc5554abdf7f3ffe7c3c37af4855506628efaee0554bb337",
+    "phase3/train_nn.py": "b47dd5f755a6161620625584fd1efd7f30dd9f56b5aa6eb8683b2744c2611a2e"
+  },
+  "commands_sha256": "19f471e1a0c65b6eb812fafbff0fc86f91454b4829c7cb1f580bc53b1cb54b6b",
+  "rows": 1500,
+  "denominator": "success <=1 mm / all attempts",
+  "paired": [
+    {
+      "method": "FFNN",
+      "improved": 448,
+      "worsened": 4,
+      "equal": 48
+    },
+    {
+      "method": "KNN",
+      "improved": 452,
+      "worsened": 0,
+      "equal": 48
+    }
+  ],
+  "examples": "largest absolute signed change per direction, earliest order on ties",
+  "interpretation": "Zero error may reuse the identical observation; not repeatability.",
+  "metrics": [
+    {
+      "method": "PCC",
+      "attempted": 500,
+      "scored": 500,
+      "mean_mm": 4.34640587237145,
+      "median_mm": 3.6677122223732677,
+      "RMSE_mm": 5.3503293052700815,
+      "P95_mm": 10.16026089151199,
+      "max_mm": 14.685542537693314,
+      "success_le_1mm": 0.14,
+      "exact_rate": 0.096,
+      "zero_rate": 0.096
+    },
+    {
+      "method": "FFNN",
+      "attempted": 500,
+      "scored": 500,
+      "mean_mm": 0.056439658054862604,
+      "median_mm": 0.0,
+      "RMSE_mm": 0.3380108043596993,
+      "P95_mm": 0.0,
+      "max_mm": 4.047686753146782,
+      "success_le_1mm": 0.976,
+      "exact_rate": 0.96,
+      "zero_rate": 0.96
+    },
+    {
+      "method": "KNN",
+      "attempted": 500,
+      "scored": 500,
+      "mean_mm": 0.036892621878679706,
+      "median_mm": 0.0,
+      "RMSE_mm": 0.24216578479847214,
+      "P95_mm": 0.0,
+      "max_mm": 2.0517966689282288,
+      "success_le_1mm": 0.984,
+      "exact_rate": 0.972,
+      "zero_rate": 0.972
+    }
+  ]
+}

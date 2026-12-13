@@ -1,0 +1,41 @@
+{
+  "context": {
+    "geometry": "A",
+    "freeze_sha256": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735",
+    "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+    "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+    "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+    "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+    "hash_policy": "sha256-lf-v1",
+    "index_file": "results/final/phase5_real_compensation/splits/random.json",
+    "seed": 42,
+    "n": 500,
+    "sampling": "numpy.default_rng(42).choice(test_ids, size=500, replace=False); saved test order",
+    "units": "XYZ assumed millimetres; empirical frame, no independent calibration",
+    "models_sha256": "8ac1954f12e7d90dcd2983d200e5d11d8dbe8917b2ecc35a40a8f0c02ff5e9c3",
+    "targets_sha256": "916778c65856ee1e218a27608897b6c9a8f7acf36c5ff71a5b64f4f75361c1ed",
+    "surrogate": {
+      "kernel": "linear",
+      "degree": 0,
+      "neighbors": [
+        12,
+        32
+      ],
+      "smoothing": [
+        0.0,
+        0.02
+      ],
+      "inputs": "u [mm], no scaling",
+      "outputs": "absolute measured XYZ [assumed mm]",
+      "selection": "min validation spatial RMSE; ties prefer fewer neighbours then smaller smoothing"
+    },
+    "scipy": "1.17.1",
+    "training_code": "d200227397a6d00813941d78fabda710161803bfccd3ef2f4324b6ab77086db2"
+  },
+  "hash_policy": "sha256-lf-v1",
+  "files": {
+    "metadata.json": "797509a68129dc36ae37093fbbac54d6756d76d8d56df4227cb7a8a26f0306d0",
+    "S.joblib": "0d153c4469adebb3b3a45476b59e23d61408800485ac1a37a0848e3e9638f3bd",
+    "validation.csv": "ebb13634b4ce8f62f5cb01f7f5ac4816412693d193d5e19af8eb1761db93a9d2"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "context": {
+    "inputs": {
+      "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+      "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+      "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+      "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+      "hash_policy": "sha256-lf-v1",
+      "index_file": "results/final/phase5_real_compensation/splits/random.json"
+    },
+    "code": {
+      "kinematics/pcc_model.py": "a9f6d47738592a823e3571fbe1b197e5f9da609b7fa9d9bc2dd778b48e6fd4d7",
+      "phase5/review_v2.py": "7f06cf5e7a197794a3c210b448e2abe9a2f66c2e34ff7e97a7b35aa24048e5ea",
+      "phase5/pipeline.py": "bfb448208c3d0ddd3a806142ab7a65d33d304b19174011d999e7e8b5e21c27e0",
+      "common/integrity.py": "13747473eb2c22607fe521b145b871eae5aa815da8507a7b7108dac6fae2e353",
+      "common/synthetic_validation_common.py": "be4c3523d8c0c619875c02f02ee8429db015dec9c43ec089767dbfe64c31ee89",
+      "phase3/train_nn.py": "b47dd5f755a6161620625584fd1efd7f30dd9f56b5aa6eb8683b2744c2611a2e",
+      "phase7/protocol.py": "8f7bc5f8031a0ac029d7cb7d1b5da8ba75586967ed44ae33ac42a3d2a0dc6d13"
+    },
+    "L": 110.0,
+    "d": 5.0,
+    "variants": {
+      "A": "constant centreline s=L",
+      "B": "mean remaining tendon length s=L-mean(u)"
+    },
+    "comparison_sha256": "063791e11adb0e6328af9f16b19fb9cbd948e238f27ae62d1ae0087de191fe18"
+  },
+  "hash_policy": "sha256-lf-v1",
+  "files": {
+    "geometry.json": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735"
+  }
+}

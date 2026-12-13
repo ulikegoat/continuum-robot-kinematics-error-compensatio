@@ -1,0 +1,49 @@
+{
+  "context": {
+    "geometry": "A",
+    "freeze_sha256": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735",
+    "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+    "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+    "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+    "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+    "hash_policy": "sha256-lf-v1",
+    "index_file": "results/final/phase5_real_compensation/splits/random.json",
+    "seed": 42,
+    "n": 500,
+    "sampling": "numpy.default_rng(42).choice(test_ids, size=500, replace=False); saved test order",
+    "units": "XYZ assumed millimetres; empirical frame, no independent calibration",
+    "models_sha256": "8ac1954f12e7d90dcd2983d200e5d11d8dbe8917b2ecc35a40a8f0c02ff5e9c3",
+    "targets_sha256": "916778c65856ee1e218a27608897b6c9a8f7acf36c5ff71a5b64f4f75361c1ed",
+    "experiment": "A",
+    "smoke": false,
+    "settings": {
+      "candidates": 4538,
+      "tie": "lexicographic raw commands",
+      "equal_mm": 1e-06,
+      "zero_mm": 1e-09
+    },
+    "methods": [
+      "PCC",
+      "FFNN",
+      "KNN"
+    ],
+    "scipy": "1.17.1",
+    "numpy": "2.4.6",
+    "implementation": {
+      "phase7/selection.py": "61e26a183250256990eab5dd383d218e50e077058bb06d391a3a853919d1b341",
+      "phase7/experiments.py": "d200227397a6d00813941d78fabda710161803bfccd3ef2f4324b6ab77086db2",
+      "phase4/inverse_kinematics.py": "a6d8a2fcf1c8495321c8d50c1c9c94edc3a0d550097cc3fbac8b80b74935aa79",
+      "gui/model_adapter.py": "45c5082de2754410dc5554abdf7f3ffe7c3c37af4855506628efaee0554bb337",
+      "phase3/train_nn.py": "b47dd5f755a6161620625584fd1efd7f30dd9f56b5aa6eb8683b2744c2611a2e"
+    },
+    "commands_sha256": "19f471e1a0c65b6eb812fafbff0fc86f91454b4829c7cb1f580bc53b1cb54b6b"
+  },
+  "hash_policy": "sha256-lf-v1",
+  "files": {
+    "examples.csv": "51b853762a05a729886947ee84fb49da051ae4bfd2156d8bf0a16ac3bea90f20",
+    "metrics.csv": "18eadbc618a7fd4094d603ce3fe0c1a5b4a48d0ee69989ead7358e3db93648eb",
+    "paired.csv": "7199c05bbe1b03f818709c0f3710893987cabf4e92c0e7637cd4aeb065f8dce6",
+    "results.csv": "deef10e31d9fe047fba4f7a6b3dfeaf49e1dbf96615c847b5f49a51358c7c7de",
+    "summary.json": "5e5b7cd66febbc181ba45d63f423508b9e50ba86cc6e8f5bfae1236892078611"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "comparison": [
+    {
+      "geometry": "A",
+      "assumption": "constant centreline s=L",
+      "registration": "proper_rigid",
+      "validation_RMSE_mm": 6.266874220204519,
+      "N": 4538,
+      "legacy_tip_change_10_10_0_mm": 4.486725257232715
+    },
+    {
+      "geometry": "B",
+      "assumption": "mean remaining tendon length s=L-mean(u)",
+      "registration": "proper_rigid",
+      "validation_RMSE_mm": 7.030262934833534,
+      "N": 4538,
+      "legacy_tip_change_10_10_0_mm": 6.664611384729722
+    }
+  ],
+  "registrations": {
+    "A": {
+      "method": "proper_rigid",
+      "order": [
+        0,
+        2,
+        1
+      ],
+      "validation_RMSE_mm": 6.266874220204519,
+      "row_rotation": [
+        [
+          -0.4206502911414408,
+          -0.002892044071322444,
+          0.9072182585484662
+        ],
+        [
+          -0.9065830359422417,
+          -0.036210198674181786,
+          -0.4204711886131137
+        ],
+        [
+          0.034066574591075635,
+          -0.999340011003796,
+          0.012609952520326075
+        ]
+      ],
+      "translation_mm": [
+        -46.717201514432645,
+        -27.065470430470512,
+        273.68104405810504
+      ]
+    },
+    "B": {
+      "method": "proper_rigid",
+      "order": [
+        0,
+        2,
+        1
+      ],
+      "validation_RMSE_mm": 7.030262934833534,
+      "row_rotation": [
+        [
+          -0.4205986810380806,
+          -0.0026449682731014435,
+          0.9072429408112587
+        ],
+        [
+          -0.9066206926216135,
+          -0.035919494188896436,
+          -0.42041492557652993
+        ],
+        [
+          0.03369969168007556,
+          -0.9993511865605849,
+          0.012709708911683014
+        ]
+      ],
+      "translation_mm": [
+        -46.574852346924104,
+        -29.93048532021899,
+        273.70472171863156
+      ]
+    }
+  },
+  "units": "XYZ assumed millimetres; empirical frame, no independent calibration"
+}

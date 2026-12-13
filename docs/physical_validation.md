@@ -1,5 +1,7 @@
 # Phase 6 physical validation
 
+The published review-v2 tables and models below use historical PCC geometry. [Phase 7](phase7.md) freezes a validation-selected geometry and repeats all seven physical protocols separately. Do not transfer residuals between these baselines. Historical text hashes describe the original bytes; see the Phase 7 integrity policy for line-ending compatibility.
+
 ## Data and coordinates
 
 The unmodified physical source is [`Dataset-Actions-Positions.txt`](../data/real/Dataset-Actions-Positions.txt), SHA-256 `baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3`. It contains 30,250 unique actuator configurations. Commands 0–100 represent 0–10 mm tendon shortening (`Δl_i = l_i / 10 mm`). The dataset includes endpoint XYZ only, no physical backbone shapes or repeated trajectories. Cartesian XYZ units are provisionally treated as millimetres.

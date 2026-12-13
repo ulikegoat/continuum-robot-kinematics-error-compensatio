@@ -1,0 +1,126 @@
+{
+  "geometry": "A",
+  "freeze_sha256": "72fb88b1fddb43a3951113bc13d4deb938f732e4c27154fef47ec9978c9d4735",
+  "source_sha256": "baffabb280744621d820f95beb2e7ad1c05f7b795bed7da3d16993a811d284c3",
+  "flagged_sha256": "9ac37ad29f4cd050fd6229139993bce488b81cbcee47455fd499de134e91b296",
+  "split_sha256": "ce1df35e480b0d974d0cd155a6da8ff26a202e7b8c4469c1e9bb71ea7367c0c3",
+  "archive_sha256": "3f7c2e2326ab2fabd9893ba090881b3e8aa46e31fc0805e3b80e5e9c8cee7a07",
+  "hash_policy": "sha256-lf-v1",
+  "index_file": "results/final/phase5_real_compensation/splits/random.json",
+  "seed": 42,
+  "n": 500,
+  "sampling": "numpy.default_rng(42).choice(test_ids, size=500, replace=False); saved test order",
+  "units": "XYZ assumed millimetres; empirical frame, no independent calibration",
+  "models_sha256": "8ac1954f12e7d90dcd2983d200e5d11d8dbe8917b2ecc35a40a8f0c02ff5e9c3",
+  "targets_sha256": "916778c65856ee1e218a27608897b6c9a8f7acf36c5ff71a5b64f4f75361c1ed",
+  "experiment": "B",
+  "smoke": false,
+  "settings": {
+    "planes": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "starts_mm": [
+      [
+        2.0,
+        2.0
+      ],
+      [
+        8.0,
+        2.0
+      ],
+      [
+        2.0,
+        8.0
+      ],
+      [
+        8.0,
+        8.0
+      ]
+    ],
+    "bounds_mm": [
+      0.0,
+      10.0
+    ],
+    "max_nfev": 120,
+    "jac_eps": 0.0001,
+    "xtol": 1e-10,
+    "ftol": 1e-10,
+    "gtol": 1e-10,
+    "solver": "scipy.least_squares/trf, Phase 4 bounded numerical Jacobian",
+    "boundary_tolerance_mm": 1e-06,
+    "tie": "first plane then first start",
+    "success": "valid and converged and estimated error <= 1 mm / all attempts"
+  },
+  "methods": [
+    "PCC",
+    "FFNN"
+  ],
+  "scipy": "1.17.1",
+  "numpy": "2.4.6",
+  "implementation": {
+    "phase7/selection.py": "61e26a183250256990eab5dd383d218e50e077058bb06d391a3a853919d1b341",
+    "phase7/experiments.py": "d200227397a6d00813941d78fabda710161803bfccd3ef2f4324b6ab77086db2",
+    "phase4/inverse_kinematics.py": "a6d8a2fcf1c8495321c8d50c1c9c94edc3a0d550097cc3fbac8b80b74935aa79",
+    "gui/model_adapter.py": "45c5082de2754410dc5554abdf7f3ffe7c3c37af4855506628efaee0554bb337",
+    "phase3/train_nn.py": "b47dd5f755a6161620625584fd1efd7f30dd9f56b5aa6eb8683b2744c2611a2e"
+  },
+  "version": 2,
+  "iterations": "Selected start: completed outer TRF iterations (callback nit); initial point is iteration 0",
+  "comparison_atol_mm": 1e-06,
+  "diagnostics_code": {
+    "phase7/diagnostics.py": "cbb64707d3247cc0334ba22eaeaecc26d19ba643275c81a116495cba4873b44a",
+    "phase7/selection_inputs.py": "2168058bd14a351ef1b15864e30798665defb0ba0966fed6b6e197341e247656",
+    "phase7/__main__.py": "6d26160b3bc77d0975142d5577049739a7b43f7a15ba1e75f858f5977cb3cfab"
+  },
+  "surrogate_sha256": "b566c40cda3ca808c2bae353df7c90ae990558c56f37d8215cf7feb894a196a7",
+  "commands_sha256": "bcbd00114b6e9a4aeb81d1d3786f9401ef1b1777a7e647adc36ea198dd8416d4",
+  "rows": 1000,
+  "metrics": [
+    {
+      "method": "PCC",
+      "attempted": 500,
+      "scored": 500,
+      "mean_mm": 4.341348877372166,
+      "median_mm": 3.4528533096492415,
+      "RMSE_mm": 5.264657564496768,
+      "P95_mm": 9.993181438979562,
+      "max_mm": 14.393379097372614,
+      "success_le_1mm": 0.114,
+      "valid": 500,
+      "converged": 500,
+      "failed": 0,
+      "boundary": 105,
+      "convergence_rate": 1.0
+    },
+    {
+      "method": "FFNN",
+      "attempted": 500,
+      "scored": 500,
+      "mean_mm": 0.2064908838961242,
+      "median_mm": 0.1421097641169411,
+      "RMSE_mm": 0.32120890384131023,
+      "P95_mm": 0.6199368150739752,
+      "max_mm": 2.2170578237924246,
+      "success_le_1mm": 0.984,
+      "valid": 500,
+      "converged": 500,
+      "failed": 0,
+      "boundary": 3,
+      "convergence_rate": 1.0
+    }
+  ],
+  "denominator": "success <=1 mm / all attempts",
+  "interpretation": "S estimates only; errors on valid converged commands, not physical trials.",
+  "surrogate_test_RMSE_mm": 0.31042337069737014
+}

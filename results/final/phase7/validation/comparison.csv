@@ -1,0 +1,3 @@
+geometry,assumption,registration,validation_RMSE_mm,N,legacy_tip_change_10_10_0_mm
+A,constant centreline s=L,proper_rigid,6.266874220204519,4538,4.486725257232715
+B,mean remaining tendon length s=L-mean(u),proper_rigid,7.030262934833534,4538,6.664611384729722
